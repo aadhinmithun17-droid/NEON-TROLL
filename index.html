@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON ECHO ADVANCED — The AI That Learns Your Moves | GAMEVERSE AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:radial-gradient(circle at 50% 0,#2a0a6b,#07031f 64%);color:#fff;text-align:center}
+header{padding:18px 12px 2px}h1{margin:0;font-size:clamp(34px,6vw,66px);letter-spacing:2px}h1 span{color:#b6ff00;text-shadow:0 0 24px #b6ff00}
+.tag{font-size:clamp(16px,2.4vw,22px);color:#e7e1ff;font-weight:800}.story{max-width:900px;margin:8px auto;line-height:1.55;color:#d8d2ff;padding:0 14px}
+#wrap{max-width:1000px;margin:10px auto;padding:0 12px}canvas{width:100%;height:auto;background:linear-gradient(#100544,#26106f 58%,#08021e);border:3px solid #8b6cff;border-radius:18px;box-shadow:0 0 48px #6d3cff66,0 18px 45px #000a}
+button,select,input{background:#b6ff00;color:#101010;border:0;border-radius:999px;padding:11px 18px;font-weight:900;margin:5px}
+button{cursor:pointer;box-shadow:0 0 18px #b6ff0066}button.alt,select,input{background:#20104f;color:#fff;border:1px solid #8b6cff}
+input{width:170px;text-align:center}.touch{display:none;justify-content:center;flex-wrap:wrap}.touch button{width:66px;height:54px;font-size:20px;padding:0}
+@media(pointer:coarse){.touch{display:flex}}.note{color:#aaa4d6;font-size:14px;padding:4px 14px 26px;line-height:1.65}
+kbd{background:#fff;color:#111;border-radius:5px;padding:1px 6px;font-weight:800}#board{color:#eaffb0;font-weight:700;min-height:24px}
+.details{max-width:1000px;margin:18px auto;padding:0 14px;text-align:left}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:#160b3dcc;border:1px solid #6d4dff;border-radius:16px;padding:16px;box-shadow:0 10px 28px #0007}.card h2,.card h3{color:#b6ff00;margin:0 0 9px}.card p,.card li{color:#e3ddff;line-height:1.55}.card ul{padding-left:20px;margin:6px 0}
+#objective,#aiPanel{max-width:1000px;margin:8px auto;padding:11px 16px;border:1px solid #00e5ff;border-radius:999px;background:#071a38;color:#dff9ff;font-weight:800}
+#aiPanel{border-color:#ff3b7a;background:#2b071d;color:#ffe1ec;font-size:14px;line-height:1.5}
+#charSelect{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:1000px;margin:12px auto 4px;padding:0 12px}
+.charCard{width:225px;background:#160b3d;color:#fff;border:2px solid #6d4dff;border-radius:18px;padding:13px;box-shadow:none;text-align:center}
+.charCard .face{font-size:46px;display:block;line-height:1.1}.charCard b{font-size:18px}.charCard small{display:block;color:#d8d2ff;line-height:1.45;margin-top:5px;font-weight:700}
+.charCard.selected{border-color:#b6ff00;background:#243b08;box-shadow:0 0 24px #b6ff0088;transform:translateY(-3px)}
+label{font-weight:900;color:#eaffb0}
+</style></head><body>
+<header><h1>NEON <span>ECHO</span> ADVANCED</h1>
+<div class="tag">The AI learns your moves. Fool it with your Echo.</div>
+<p class="story">Rogue AI <b>E.C.H.O.</b> studies your direction, jumps, dashes and action sequences, predicts your next move, learns to resist your decoy, and sends hunter bots to intercept you. Survive <b>50 troll levels</b> across ten zones, moving platforms, laser traps, locked portals and ten boss battles.</p>
+<p><kbd>←</kbd><kbd>→</kbd> move · <kbd>Space</kbd> double-jump · <kbd>Shift</kbd> dash · <kbd>E</kbd> Echo decoy · <kbd>Q</kbd> character power · <kbd>C</kbd> change character · <kbd>P</kbd> pause · <kbd>R</kbd> restart</p>
+</header>
+<div id="wrap"><canvas id="game" width="960" height="540"></canvas></div>
+<div id="objective">🎯 Objective: Press Play, collect every Memory Shard and escape through the portal.</div>
+<div id="aiPanel">🧠 E.C.H.O. AI PANEL — Start the game and the AI will begin learning your pattern.</div>
+<div id="charSelect" aria-label="Choose your character">
+<button class="charCard selected" id="char0" onclick="selectCharacter(0);this.blur()"><span class="face">🥷</span><b>Shadow Hood</b><small>Power: Shadow Blink<br>Teleport forward + invisibility</small></button>
+<button class="charCard" id="char1" onclick="selectCharacter(1);this.blur()"><span class="face">🎃</span><b>Pumpkin Trickster</b><small>Power: Pumpkin Blast<br>Big meme-boom area damage</small></button>
+<button class="charCard" id="char2" onclick="selectCharacter(2);this.blur()"><span class="face">🛡️</span><b>Beard Knight</b><small>Power: Knight Shield<br>Shield + knock back villains</small></button>
+<button class="charCard" id="char3" onclick="selectCharacter(3);this.blur()"><span class="face">🧸</span><b>Stitched Bear</b><small>Power: Bear Rage<br>Fast run + shard magnet</small></button>
+</div>
+<label for="playerName">Name:</label>
+<input id="playerName" maxlength="18" placeholder="Name" value="Name">
+<select id="trollMode"><option value="normal">😂 Trolls: Normal</option><option value="often" selected>😂 Trolls: Often</option><option value="chaos">🤪 Trolls: Chaos</option></select>
+<select id="musicMode" onchange="startMusic()"><option value="auto" selected>🎵 Music: Auto by zone</option><option value="funk">🎵 Street Funk Groove</option><option value="neon">🎵 Neon Synth</option><option value="boss">🎵 Villain Boss Beat</option></select>
+<select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard — AI learns faster</option></select><br>
+<button onclick="startGame();this.blur()">▶ Play Advanced Game</button>
+<button class="alt" onclick="startGame();this.blur()">↻ Restart</button>
+<button class="alt" onclick="toggleSound();this.blur()">🔊 Sound / Music</button>
+<button class="alt" onclick="goFullscreen();this.blur()">⛶ Fullscreen</button>
+<div class="touch">
+<button ontouchstart="event.preventDefault();keys.left=true" ontouchend="keys.left=false" ontouchcancel="keys.left=false">←</button>
+<button ontouchstart="event.preventDefault();jump()">↑↑</button>
+<button ontouchstart="event.preventDefault();keys.right=true" ontouchend="keys.right=false" ontouchcancel="keys.right=false">→</button>
+<button ontouchstart="event.preventDefault();dash()">⚡</button>
+<button ontouchstart="event.preventDefault();deployEcho()">👻</button>
+<button ontouchstart="event.preventDefault();usePower()">⭐</button>
+</div>
+<div id="board"></div>
+
+<section class="details">
+<div class="grid">
+<article class="card"><h2>📖 Story</h2><p><b>Name</b> and four heroes — Shadow Hood, Pumpkin Trickster, Beard Knight and Stitched Bear — are trapped in a neon simulation controlled by rogue AI <b>E.C.H.O.</b> Every move teaches the AI something about the chosen hero. Four slime villains guard the zones, and the crowned <b>Toxic King</b> waits as the final boss in Level 50. Recover the Memory Shards, unlock the portals, defeat the Guardians and escape before E.C.H.O. predicts every move.</p></article>
+<article class="card"><h2>🎯 How to Win</h2><ul><li>Collect <b>all Memory Shards</b> in the level.</li><li>From Level 2, collect the <b>golden key</b>.</li><li>Defeat the slime villain boss every 5 levels: Levels 5, 10, 15 … up to 45.</li><li>Defeat the crowned <b>Toxic King</b>, the final boss, in Level 50.</li><li>Press <b>Q</b> to use your character’s special power.</li><li>Enter the glowing portal.</li><li>Finish all 50 troll levels to outsmart E.C.H.O. and the Toxic King.</li></ul></article>
+<article class="card"><h2>🧠 How the AI Learns</h2><ul><li>Tracks left/right movement, jumps and dashes.</li><li>Learns action sequences such as jump → dash.</li><li>Predicts your next position and action.</li><li>Sends hunter bots to intercept the prediction.</li><li>Gradually learns to resist repeated Echo decoys.</li></ul></article>
+<article class="card"><h2>🕹️ Controls</h2><ul><li><b>← → / A D</b> — move</li><li><b>Space</b> — jump and double-jump</li><li><b>Shift / X</b> — dash</li><li><b>E</b> — Echo decoy</li><li><b>Q</b> — character power</li><li><b>C</b> — change character</li><li><b>P</b> — pause · <b>R</b> — restart</li><li>Touch buttons appear on mobile.</li></ul></article>
+<article class="card"><h2>🗺️ 50 Troll-Level Guide</h2><ul><li><b>Zone 1 · Levels 1–5: Neon Awakening</b> — learn movement, keys, lasers and the first Guardian.</li><li><b>Zone 2 · Levels 6–10: Violet Circuit</b> — mirrored layouts, more bots and faster predictions.</li><li><b>Zone 3 · Levels 11–15: Laser District</b> — denser traps, extra shards and stronger decoy resistance.</li><li><b>Zone 4 · Levels 16–20: Prediction Core</b> — advanced layouts and aggressive hunter bots.</li><li><b>Zone 5 · Levels 21–25: E.C.H.O. Prime</b> — prediction storm.</li><li><b>Zones 6–10 · Levels 26–50: Troll Kingdom</b> — more troll twists, fake portals, harder villains and the Toxic King finale in Level 50.</li></ul></article>
+<article class="card"><h2>⭐ Scoring &amp; Achievements</h2><ul><li>Shards score more with combo ×2 to ×5.</li><li>Golden key: +300 points.</li><li>Destroying bots and Guardians gives bonuses.</li><li>Achievements give +250 points each.</li><li>Finishing levels quickly gives a time bonus.</li><li>Best scores appear on the leaderboard.</li></ul></article>
+<article class="card"><h2>💡 Winning Tips</h2><ul><li>Do not repeat the same route every time.</li><li>Change direction when AI confidence is high.</li><li>Save the Echo decoy for dangerous moments.</li><li>Jump on bots from above to destroy them.</li><li>Watch the red prediction marker.</li><li>Use Hard mode only after practising.</li><li>Beware 50 extra GOD-LEVEL troll twists, including control swaps, sticky keys, input lag, auto-run, gravity flip, lava floor, darkness, homing goo, boss rage and perfect AI prediction. Beware unpredictable troll twists: fake shards, fake portal, reversed controls, upside-down screen, wind storms, wings, frozen/dancing villains, mirror clone, background shuffle, shard shuffle, lucky wheel, mini-slime invasion and combo twists. The same twist will not repeat immediately.</li><li>Every level has a different background theme.</li></ul></article>
+<article class="card"><h2>🏆 For the Judges</h2><p>Most games use AI only to generate code. In <b>NEON ECHO ADVANCED</b>, AI is the main gameplay mechanic: it learns behaviour, predicts actions, adapts difficulty and learns to resist the player’s decoy. The learning meter and prediction marker make the AI visible during the demo.</p></article>
+<article class="card"><h2>💻 Technology</h2><ul><li>One self-contained <b>index.html</b> file.</li><li>HTML, CSS and JavaScript Canvas.</li><li>No installation or external files.</li><li>Keyboard and mobile touch controls.</li><li>Original street-funk background music that changes by zone and boss.</li><li>Funny synthesized meme-style sound effects.</li><li>Four selectable heroes, each with a special power.</li><li>Fullscreen.</li><li>Ready for GitHub and Render deployment.</li></ul></article>
+</div>
+</section>
+<p class="note"><b>Advanced AI:</b> behaviour learning + action-sequence prediction + decoy resistance + adaptive difficulty + visible prediction marker.<br>
+<b>Game:</b> 50 troll levels in 10 zones · moving platforms · lasers · portal keys · combos · achievements · leaderboard · power-ups · boss battles · mobile controls.<br>
+Built for <b>GAMEVERSE AI</b> · Department of Computer Applications &amp; App Crafters Club · Sri Ramakrishna College of Arts &amp; Science, Coimbatore<br>One self-contained index.html · HTML · CSS · JavaScript Canvas</p>
+<script>
+const c=document.getElementById('game'),x=c.getContext('2d');
+let keys={left:false,right:false},player,platforms,shards,enemies,goal,power,keyItem,lasers=[],particles=[];
+let score=0,lives=3,level=1,time=0,combo=1,comboTimer=0,playing=false,started=false,won=false,paused=false,last=0;
+let echo=null,echoCooldown=0,invulnerable=0,shield=false,dashCooldown=0,sound=true,audio=null,message='',messageTimer=0;
+let difficulty=1,achievements=new Set(),scoreSaved=false,musicTimer=null,noteIndex=0,standing=null;
+let selectedCharacter=0,powerCooldown=0,rageTimer=0,projectiles=[],bossShotTimer=0;
+let fakeShard=null,fakePortal=null,trollTimer=14,reverseTimer=0,discoTimer=0,sizeTimer=0,sizeScale=1,levelTwist='Normal';
+let flipTimer=0,slowTimer=0,fastTimer=0,invisibleTimer=0,platformGhostTimer=0,quakeTimer=0,runawayTimer=0,bounceTimer=0;
+let trollOverlay='',trollOverlayTimer=0,anvils=[];
+let windTimer=0,windDir=1,flyTimer=0,freezeTimer=0,danceTimer=0,mirrorTimer=0,bgOverride=-1,bgTimer=0,lastTroll='',jumpHeld=false,comboTroll=false;
+let FX={},decoyShards=[],lastJumpTap=0,oneButtonDir=1,rouletteTick=0,loseMock='';
+const MOCK_MESSAGES=[
+ '😂 E.C.H.O.: “That was your best move? Cute.”',
+ '🤡 E.C.H.O.: “Skill issue detected.”',
+ '😂 E.C.H.O.: “I predicted that before you pressed the key.”',
+ '🫠 E.C.H.O.: “Bruh. Even the slimes are laughing.”',
+ '😏 E.C.H.O.: “Nice try. The floor sends its regards.”',
+ '🤣 E.C.H.O.: “Tutorial level energy.”',
+ '👑 Toxic King: “My crown is heavier than your gameplay.”',
+ '😂 E.C.H.O.: “You fell for it. Literally.”',
+ '🙃 E.C.H.O.: “Controls are fine. The player is buffering.”',
+ '🤡 E.C.H.O.: “Achievement unlocked: Professional Troll Victim.”',
+ '😂 E.C.H.O.: “You pressed every key except the correct one.”',
+ '🫠 E.C.H.O.: “That jump had confidence. No accuracy, but confidence.”',
+ '🤣 E.C.H.O.: “The villain did not win. You donated the life.”',
+ '😏 E.C.H.O.: “I would say try again, but I enjoy this.”',
+ '👑 Toxic King: “Bow down, tiny troll victim.”',
+ '😂 E.C.H.O.: “Your Echo is embarrassed for you.”',
+ '🤡 E.C.H.O.: “New record: fastest skill issue.”',
+ '🙃 E.C.H.O.: “The portal saw that and closed itself.”',
+ '😂 E.C.H.O.: “Keyboard: 1. Player: 0.”',
+ '🤣 E.C.H.O.: “Please continue. My prediction needs comedy.”'
+];
+function mockMessage(){return MOCK_MESSAGES[Math.floor(Math.random()*MOCK_MESSAGES.length)]}
+const GOD_TROLLS=['ctrlswap','ctrlroulette','nojump','nodash','noecho','nopower','stickykeys','inputlag','autorun','gravityflip','randomjump','chargewalk','onebutton','touchshuffle','doubletap','bossrage','bossshield','lasergrid','hominggoo','villainteleport','giantvillains','fastvillains','portalrunaway','invisiblekey','decoyshards','shrinkplatforms','lavafloor','zoomtroll','darkness','scoretax','combosteal','shieldsteal','perfectprediction','anvilrain','slimerain','toxicpuddles','randomteleport','swapvillain','invertcolors','rotatescreen','safecircle','spikewalls','gravitypulse','platformfall','shardtax','keyrunaway','echoresist','dashburst','villainclone','finalcountdown'];
+function fx(name,sec){FX[name]=Math.max(FX[name]||0,sec)}
+function hasFx(name){return (FX[name]||0)>0}
+const BG_THEMES=[
+ ['Neon Dawn','#12063f','#4c1d95','#b6ff00','city'],['Emerald Forest','#052e16','#166534','#86efac','forest'],
+ ['Sunset Rooftops','#431407','#ea580c','#fde68a','city'],['Ice Crystal','#082f49','#0284c7','#e0f2fe','ice'],
+ ['Slime Swamp','#052e16','#65a30d','#d9f99d','forest'],['Violet Circuit','#2e1065','#7c3aed','#e9d5ff','circuit'],
+ ['Candy Clouds','#500724','#ec4899','#fbcfe8','candy'],['Desert Mirage','#451a03','#d97706','#fef3c7','desert'],
+ ['Deep Ocean','#082f49','#0369a1','#67e8f9','ocean'],['Pumpkin Night','#1c0a00','#9a3412','#fdba74','haunted'],
+ ['Laser District','#450a0a','#dc2626','#fecaca','circuit'],['Rainbow Sky','#312e81','#06b6d4','#f0abfc','rainbow'],
+ ['Golden Temple','#422006','#ca8a04','#fef08a','temple'],['Frozen Aurora','#020617','#0f766e','#99f6e4','ice'],
+ ['Haunted Library','#111827','#581c87','#d8b4fe','haunted'],['Prediction Core','#111827','#be123c','#fda4af','circuit'],
+ ['Volcano Core','#270505','#ea580c','#fde68a','volcano'],['Mushroom Kingdom','#052e16','#16a34a','#bbf7d0','forest'],
+ ['Space Station','#020617','#334155','#93c5fd','space'],['Mirror Palace','#3b0764','#a21caf','#f5d0fe','temple'],
+ ['Toxic Factory','#052e16','#4d7c0f','#bef264','factory'],['Storm Clouds','#111827','#475569','#e2e8f0','storm'],
+ ['Crystal Cave','#1e1b4b','#0891b2','#a5f3fc','ice'],['Final Countdown','#450a0a','#7f1d1d','#fca5a5','circuit'],
+ ['Toxic King Throne','#1a2e05','#65a30d','#ecfccb','throne']
+];
+const TWISTS=['Normal','Slippery floor','Low gravity','Troll controls warning','Fake shard','Speed boost','Disco lights','Tiny hero','Giant hero','Fake portal','Reverse controls','Moon jump','Ice slide','Bonus rain','Villain taunts','Mirror world','Heavy gravity','Fast platforms','Confetti mode','Boss preview','Toxic rain','Control swap','Final troll','Prediction storm','Toxic King finale'];
+// Troll Kingdom: Levels 26-50 (total 50 troll levels)
+(function(){
+ const kinds=['city','forest','ice','candy','desert','ocean','haunted','circuit','rainbow','temple','volcano','space','factory','storm','throne'];
+ const places=['Troll City','Mock Forest','Fake Portal Falls','Control Chaos','Slime Kingdom','Mirror Maze','Anvil Avenue','Rainbow Troll','Toxic Garden','Troll Throne'];
+ for(let n=26;n<=50;n++){
+  const hue=(n*47)%360;
+  BG_THEMES.push([places[(n-26)%places.length]+' '+n,'hsl('+hue+',75%,12%)','hsl('+((hue+55)%360)+',80%,38%)','hsl('+((hue+130)%360)+',95%,72%)',kinds[(n-26)%kinds.length]]);
+  TWISTS.push(['Troll twist','Control chaos','Fake everything','Gravity troll','Anvil troll','Prediction troll','Mock troll','Slime troll','Mirror troll','Final troll'][(n-26)%10]);
+ }
+})();
+const TAUNTS=['E.C.H.O.: “Nice jump… almost.”','E.C.H.O.: “I predicted that. Probably.”','E.C.H.O.: “Skill issue?”','E.C.H.O.: “Bruh.”','E.C.H.O.: “That portal looks trustworthy…”','E.C.H.O.: “Do not touch the shiny fake shard.”'];
+const CHARACTERS=[
+ {name:'Shadow Hood',power:'Shadow Blink',color:'#8b5cf6',cd:11},
+ {name:'Pumpkin Trickster',power:'Pumpkin Blast',color:'#ff7a00',cd:14},
+ {name:'Beard Knight',power:'Knight Shield',color:'#f59e0b',cd:16},
+ {name:'Stitched Bear',power:'Bear Rage',color:'#b45309',cd:15}
+];
+const VILLAIN_NAMES=['Gloopy','Splat','Moss Ghost','Skull Slime'];
+function playerDisplayName(){return (document.getElementById('playerName').value||'Name').trim().slice(0,18)||'Name'}
+function selectCharacter(i){
+ selectedCharacter=((i%4)+4)%4;
+ for(let k=0;k<4;k++)document.getElementById('char'+k).classList.toggle('selected',k===selectedCharacter);
+ try{localStorage.setItem('neonEchoCharacter',selectedCharacter)}catch(e){}
+ show(CHARACTERS[selectedCharacter].name+' selected — Power: '+CHARACTERS[selectedCharacter].power+' (Q)');
+ meme('pop');
+}
+let brain={left:0,right:0,jumps:0,dashes:0,samples:0,predictedX:480,confidence:0,fooled:0,lastAction:'start',transitions:{},predictedAction:'move',taunts:new Set()};
+const TROLL_LEVEL_NAMES=[];
+(function(){
+ const a=['Troll','Mock','Chaos','Fake','Reverse','Slime','Mirror','Anvil','Rainbow','Toxic'];
+ const b=['Gate','Trap','Maze','Storm','Kingdom'];
+ for(let n=26;n<=50;n++)TROLL_LEVEL_NAMES.push(a[(n-26)%10]+' '+b[Math.floor((n-26)/10)%5]+' '+n);
+})();
+const LEVEL_NAMES=['Awakening','Locked Portal','First Signals','Laser Steps','Guardian of Dawn','Violet Circuit','Mirror Route','Bot Ambush','Key Runner','Guardian of Circuits','Laser District','Shard Vault','Moving Maze','Prediction Trap','Guardian of Lasers','Prediction Core','Pattern Breaker','Decoy Resistance','Hunter Storm','Guardian of Patterns','Prime Approach','False Echo','Core Meltdown','Last Prediction','E.C.H.O. Prime',...TROLL_LEVEL_NAMES];
+const LAYOUTS=[
+{plats:[[0,500,960,40],[60,410,175,22],[300,335,165,22],[530,410,175,22],[725,315,185,22],[425,228,155,22],[135,218,145,22]],shards:[[115,365],[355,290],[585,365],[790,270],[485,183],[195,173],[865,270]],goal:[875,240],key:[485,183],lasers:[]},
+{plats:[[0,500,960,40],[40,395,145,22],[245,315,145,22],[455,395,145,22],[655,300,150,22],[800,405,140,22],[520,205,150,22],[170,190,150,22]],shards:[[95,350],[300,270],[510,350],[715,255],[860,360],[580,160],[235,145],[430,455]],goal:[875,330],key:[580,165],lasers:[[430,330,500]]},
+{plats:[[0,500,960,40],[70,405,165,22],[315,325,165,22],[565,405,165,22],[745,300,180,22],[430,220,160,22],[145,205,145,22]],shards:[[125,360],[375,280],[625,360],[810,255],[495,175],[205,160],[885,255],[480,455]],goal:[875,225],key:[205,165],lasers:[[520,350,500]]},
+{plats:[[0,500,960,40],[45,400,140,22],[230,305,140,22],[420,400,140,22],[610,295,145,22],[790,390,145,22],[500,195,150,22],[165,180,145,22]],shards:[[100,355],[285,260],[475,355],[670,250],[850,345],[565,150],[225,135],[360,455],[735,455]],goal:[880,315],key:[565,155],lasers:[[390,320,500],[760,300,500]]},
+{plats:[[0,500,960,40],[60,405,160,22],[300,320,160,22],[545,405,160,22],[735,295,185,22],[420,215,165,22],[135,200,145,22]],shards:[[115,360],[365,275],[610,360],[800,250],[495,170],[200,155],[885,250],[470,455],[680,455]],goal:[875,220],key:[200,160],lasers:[[500,330,500],[720,320,500]]}
+];
+function buildLevels(){
+ return LEVEL_NAMES.map((title,i)=>{
+  const n=i+1,base=LAYOUTS[i%LAYOUTS.length],mirror=Math.floor(i/5)%2===1,shift=((i%3)-1)*10;
+  const px=(x,w)=>mirror?960-x-w:x;
+  const point=p=>[mirror?960-p[0]:p[0],Math.max(125,Math.min(465,p[1]+shift))];
+  const plats=base.plats.map((p,j)=>j===0?p.slice():[px(p[0],p[2]),Math.max(150,Math.min(430,p[1]+shift)),p[2],p[3]]);
+  const shards=base.shards.map(point);
+  const extraShards=[[180,455],[650,455],[330,455],[820,455]];
+  for(let k=0;k<Math.min(4,Math.floor(i/6));k++)shards.push(extraShards[(i+k)%extraShards.length].slice());
+  const laserXs=[240,480,720],laserCount=n<2?0:Math.min(3,1+Math.floor((n-2)/8));
+  const lasers=laserXs.slice(0,laserCount).map((lx,j)=>[mirror?960-lx:lx,300+((i+j)%3)*35,500]);
+  return{name:'Level '+n+' · '+title,zone:Math.floor(i/5)+1,plats,shards,bots:Math.min(9,2+Math.floor(i/3)),boss:n%5===0?Math.min(10,2+n/5):0,goal:point(base.goal),key:n===1?null:point(base.key),lasers};
+ });
+}
+const LEVELS=buildLevels();
+function audioCtx(){audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();return audio}
+function tone(f=440,d=.08,type='sine',vol=.11,slideTo=0,delay=0){if(!sound)return;try{const a=audioCtx(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function beep(f=440,d=.08,type='sine',vol=.11){tone(f,d,type,vol)}
+function noiseBurst(d=.12,vol=.12,delay=0){if(!sound)return;try{const a=audioCtx(),len=a.sampleRate*d,buf=a.createBuffer(1,len,a.sampleRate),data=buf.getChannelData(0);for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*(1-i/len);const src=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter();src.buffer=buf;f.type='lowpass';f.frequency.value=900;g.gain.value=vol;src.connect(f).connect(g).connect(a.destination);src.start(a.currentTime+delay)}catch(e){}}
+function meme(kind){
+ if(kind==='boing')tone(180,.22,'sine',.14,620);
+ else if(kind==='pop')tone(520,.09,'sine',.13,980);
+ else if(kind==='bruh'){tone(196,.28,'sawtooth',.10,147);tone(147,.34,'sawtooth',.08,98,.12)}
+ else if(kind==='boom'){tone(120,.55,'sine',.22,38);noiseBurst(.45,.16)}
+ else if(kind==='airhorn'){[392,494,587].forEach(f=>tone(f,.42,'sawtooth',.055));[392,494,587].forEach(f=>tone(f,.5,'sawtooth',.055,0,.48))}
+ else if(kind==='sad'){[392,370,349,311].forEach((f,i)=>tone(f,.34,'triangle',.11,f*.96,i*.3))}
+ else if(kind==='scratch'){tone(900,.16,'sawtooth',.07,180);tone(180,.14,'sawtooth',.06,760,.15)}
+ else if(kind==='power'){[523,659,784,1046].forEach((f,i)=>tone(f,.14,'triangle',.11,0,i*.07))}
+}
+function toggleSound(){sound=!sound;if(sound){beep(660,.1);startMusic()}else stopMusic()}
+function goFullscreen(){if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen()}
+function startMusic(){
+ stopMusic();if(!sound)return;
+ // Original street-funk groove inspired by classic open-world games; not a copy of any existing song.
+ const bass=[0,-1,0,-1,3,-1,0,-1,5,-1,3,-1,0,-1,10,7];
+ const chords=[0,3,7,10];
+ musicTimer=setInterval(()=>{
+  if(!sound||!playing||paused)return;
+  const mode=document.getElementById('musicMode')?document.getElementById('musicMode').value:'auto';
+  const boss=enemies&&enemies.some(e=>e.boss&&e.hp>0);
+  const zone=Math.min(4,Math.floor((level-1)/5));
+  const root=(mode==='boss'||(mode==='auto'&&boss))?49:[55,58.27,61.74,65.41,49][zone];
+  const step=noteIndex++%16;
+  if(step%4===0)tone(58,.16,'sine',.16,42);              // kick
+  if(step%2===1)noiseBurst(.035,.025);                    // hat
+  if(step===4||step===12)noiseBurst(.11,.07);             // snare/clap
+  const b=bass[step];
+  if(b>=0)tone(root*Math.pow(2,b/12),.19,'triangle',.105);
+  if(mode==='neon'||(mode==='auto'&&zone>=2)){
+   if(step%2===0)tone(root*4*Math.pow(2,[0,3,7,10,12,10,7,3][(step/2)%8]/12),.16,'square',.025);
+  }else if(step===0||step===7||step===10){
+   chords.forEach(n=>tone(root*4*Math.pow(2,n/12),.13,'sawtooth',.018,root*4*Math.pow(2,n/12)*.99));
+  }
+ },205);
+}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
+function record(action){
+ const k=brain.lastAction+'>'+action;brain.transitions[k]=(brain.transitions[k]||0)+1;brain.lastAction=action;
+ let best='move',count=-1;for(const key in brain.transitions){const[a,b]=key.split('>');if(a===action&&brain.transitions[key]>count){count=brain.transitions[key];best=b}}
+ brain.predictedAction=best;
+}
+function award(id,text){if(!achievements.has(id)){achievements.add(id);score+=250;show('🏆 Achievement: '+text+' (+250)');beep(1175,.2,'triangle')}}
+function makeLevel(){
+ const L=LEVELS[level-1];
+ platforms=L.plats.map((p,i)=>({x:p[0],y:p[1],w:p[2],h:p[3],baseX:p[0],baseY:p[1],baseW:p[2],move:i===1+(level%5)?45+level:0,phase:i,prevX:p[0]}));
+ shards=L.shards.map(s=>({x:s[0],y:s[1],r:13,taken:false,spin:Math.random()*6}));
+ enemies=[];for(let i=0;i<L.bots;i++)enemies.push({x:250+i*92,y:456,w:42,h:44,dir:i%2?-1:1,base:1+i*.14,hp:1,boss:false,ignoresEcho:false,type:i%4,phase:i*1.3,name:VILLAIN_NAMES[i%4]});
+ if(L.boss){
+  const finalBoss=level===50,zone=Math.floor((level-1)/5)%4;
+  enemies.push({x:660,y:finalBoss?392:420,w:finalBoss?96:78,h:finalBoss?108:80,dir:-1,base:finalBoss?.58:.72,hp:L.boss,boss:true,ignoresEcho:false,type:finalBoss?'king':zone,phase:0,name:finalBoss?'TOXIC KING':VILLAIN_NAMES[zone]+' BOSS'});
+ }
+ projectiles=[];bossShotTimer=1.4;trollTimer=5;reverseTimer=0;discoTimer=0;sizeTimer=0;sizeScale=1;
+ levelTwist=TWISTS[level-1];flipTimer=slowTimer=fastTimer=invisibleTimer=platformGhostTimer=quakeTimer=runawayTimer=bounceTimer=0;trollOverlay='';trollOverlayTimer=0;anvils=[];
+ windTimer=flyTimer=freezeTimer=danceTimer=mirrorTimer=bgTimer=0;bgOverride=-1;lastTroll='';FX={};decoyShards=[];
+ fakeShard=level>=2?{x:120+((level*137)%720),y:455,taken:false}:null;
+ fakePortal=(level%5===0||level%3===0)?{x:level%2?70:850,y:425,w:16,h:75,cooldown:0}:null;
+ goal={x:L.goal[0],y:L.goal[1],w:16,h:75};
+ keyItem=L.key?{x:L.key[0],y:L.key[1],taken:false}:{x:-99,y:-99,taken:true};
+ lasers=L.lasers.map((l,i)=>({x:l[0],y1:l[1],y2:l[2],offset:i*1.7}));
+ power={x:480,y:452,r:15,taken:false,type:level%2?'life':'shield'};
+ player={x:35,y:438,w:36,h:50,vx:0,vy:0,ground:false,jumps:0,face:1};echo=null;standing=null;powerCooldown=0;rageTimer=0;
+ show(L.name+' · Background: '+BG_THEMES[level-1][0]+' · Twist: '+levelTwist+(keyItem.taken?' — collect every shard':' — find the portal key and every shard'));
+}
+function startGame(){
+ const d=document.getElementById('difficulty').value;difficulty=d==='easy'?.78:d==='hard'?1.28:1;
+ score=0;lives=d==='easy'?4:d==='hard'?2:3;level=1;time=0;combo=1;won=false;shield=false;achievements=new Set();scoreSaved=false;
+ brain={left:0,right:0,jumps:0,dashes:0,samples:0,predictedX:480,confidence:0,fooled:0,lastAction:'start',transitions:{},predictedAction:'move',taunts:new Set()};
+ makeLevel();playing=true;started=true;paused=false;meme('power');show(playerDisplayName()+' plays as '+CHARACTERS[selectedCharacter].name+' — press Q for '+CHARACTERS[selectedCharacter].power);startMusic();
+}
+function show(m){message=m;messageTimer=3.4}
+function jump(){if(!playing||paused||hasFx('nojump'))return;
+ if(hasFx('doubletap')){const now=performance.now();if(now-lastJumpTap>450){lastJumpTap=now;show('👆 Tap Space once more to jump!');return}lastJumpTap=0}if(player.ground||player.jumps<2){player.vy=(player.jumps===0?-14.2:-12)*(hasFx('gravityflip')?-1:1)*(hasFx('randomjump')?.55+Math.random()*1.05:1);player.jumps++;player.ground=false;brain.jumps++;record('jump');burst(player.x+18,player.y+48,'#b6ff00',8);meme('boing')}}
+function dash(){if(!playing||paused||dashCooldown>0||hasFx('nodash'))return;player.vx=player.face*13.5;dashCooldown=1;brain.dashes++;record('dash');burst(player.x+18,player.y+25,'#00e5ff',16);meme('scratch')}
+function deployEcho(){
+ if(!playing||paused||echoCooldown>0||hasFx('noecho'))return;
+ echo={x:player.x,y:player.y,w:36,h:50,timer:4};echoCooldown=7;brain.fooled++;record('echo');score+=75;
+ const resistance=Math.min(.68,brain.fooled*.13*difficulty);
+ enemies.forEach(e=>e.ignoresEcho=Math.random()<resistance);
+ show('Echo deployed — but E.C.H.O. is learning to resist it ('+Math.round(resistance*100)+'%)');
+ if(brain.fooled>=3)award('fool3','Fooled the AI 3 times');
+ burst(player.x+18,player.y+25,'#ff4dff',22);beep(990,.16,'triangle');
+}
+function nextTrollDelay(){
+ const mode=document.getElementById('trollMode')?document.getElementById('trollMode').value:'often';
+ if(mode==='chaos')return 3.5+Math.random()*2.5;
+ if(mode==='normal')return 13+Math.random()*7;
+ return Math.max(4.5,6+Math.random()*4-(level-1)*.06-(difficulty>1?.7:0));
+}
+function applyGodTroll(ev){
+ const msgs={
+  ctrlswap:'🎮 GOD TROLL: Controls rotated! Jump→Dash, Dash→Echo, Echo→Power, Power→Jump',
+  ctrlroulette:'🎰 GOD TROLL: Control Roulette! Controls change every 2 seconds',
+  nojump:'🚫 GOD TROLL: Jump disabled for 6 seconds!',
+  nodash:'🚫 GOD TROLL: Dash disabled for 7 seconds!',
+  noecho:'🚫 GOD TROLL: Echo decoy disabled for 8 seconds!',
+  nopower:'🚫 GOD TROLL: Character power disabled for 8 seconds!',
+  stickykeys:'🍯 GOD TROLL: Sticky keys! Movement keys will not release',
+  inputlag:'🐢 GOD TROLL: Input lag! Actions happen late',
+  autorun:'🏃 GOD TROLL: Auto-run! You cannot stop running',
+  gravityflip:'🙃 GOD TROLL: Gravity flipped! Walk on the ceiling',
+  randomjump:'🎲 GOD TROLL: Every jump has random power',
+  chargewalk:'🔋 GOD TROLL: Charge-walk! Speed keeps changing',
+  onebutton:'☝️ GOD TROLL: One-button mode! Space changes direction and jumps',
+  touchshuffle:'📱 GOD TROLL: Touch buttons shuffled!',
+  doubletap:'👆👆 GOD TROLL: Double-tap Space to jump',
+  bossrage:'👑 GOD TROLL: Boss Rage! Villains are faster and angrier',
+  bossshield:'🛡️ GOD TROLL: Boss Shield! Boss cannot be damaged briefly',
+  lasergrid:'🔴 GOD TROLL: Laser grid activated!',
+  hominggoo:'🎯 GOD TROLL: Homing toxic goo is chasing you!',
+  villainteleport:'🌀 GOD TROLL: Villains teleported near you!',
+  giantvillains:'🦖 GOD TROLL: Giant villains!',
+  fastvillains:'⚡ GOD TROLL: Villains are super fast!',
+  portalrunaway:'🏃 GOD TROLL: The portal is running away!',
+  invisiblekey:'🔑 GOD TROLL: The golden key is invisible!',
+  decoyshards:'💎 GOD TROLL: Fake decoy shards everywhere!',
+  shrinkplatforms:'📏 GOD TROLL: Platforms shrank!',
+  lavafloor:'🌋 GOD TROLL: Lava floor! Stay on platforms!',
+  zoomtroll:'🔍 GOD TROLL: Camera zoom troll!',
+  darkness:'🌑 GOD TROLL: Darkness! Only a spotlight around you',
+  scoretax:'🧾 GOD TROLL: Score tax! E.C.H.O. took 300 points',
+  combosteal:'💔 GOD TROLL: Combo stolen!',
+  shieldsteal:'🛡️ GOD TROLL: Shield stolen!',
+  perfectprediction:'🧠 GOD TROLL: Perfect Prediction! AI confidence 100%',
+  anvilrain:'🧨 GOD TROLL: Anvil rain!',
+  slimerain:'🟢 GOD TROLL: Slime rain!',
+  toxicpuddles:'☣️ GOD TROLL: Toxic puddles on the floor!',
+  randomteleport:'🌀 GOD TROLL: Random teleport!',
+  swapvillain:'🔀 GOD TROLL: You swapped places with a villain!',
+  invertcolors:'🎨 GOD TROLL: Colours inverted!',
+  rotatescreen:'🔄 GOD TROLL: Screen rotated!',
+  safecircle:'⭕ GOD TROLL: Stay inside the safe circle!',
+  spikewalls:'📌 GOD TROLL: Spike walls closing in!',
+  gravitypulse:'🌍 GOD TROLL: Gravity pulses!',
+  platformfall:'⬇️ GOD TROLL: Platforms are falling and rising!',
+  shardtax:'💎 GOD TROLL: Shard tax! One collected shard was taken back',
+  keyrunaway:'🔑 GOD TROLL: The key is running away!',
+  echoresist:'👻 GOD TROLL: Villains fully resist your Echo!',
+  dashburst:'⚡ GOD TROLL: Random dash bursts!',
+  villainclone:'👥 GOD TROLL: Villain clones appeared!',
+  finalcountdown:'⏰ GOD TROLL: Final countdown chaos!'
+ };
+ show(msgs[ev]||'👑 GOD TROLL!');meme('boom');
+ if(ev==='ctrlswap')fx('ctrlswap',8);
+ else if(ev==='ctrlroulette'){fx('ctrlroulette',10);fx('ctrlswap',10)}
+ else if(ev==='nojump')fx('nojump',6);
+ else if(ev==='nodash')fx('nodash',7);
+ else if(ev==='noecho')fx('noecho',8);
+ else if(ev==='nopower')fx('nopower',8);
+ else if(ev==='stickykeys')fx('sticky',6);
+ else if(ev==='inputlag')fx('inputlag',8);
+ else if(ev==='autorun')fx('autorun',7);
+ else if(ev==='gravityflip')fx('gravityflip',7);
+ else if(ev==='randomjump')fx('randomjump',9);
+ else if(ev==='chargewalk')fx('chargewalk',8);
+ else if(ev==='onebutton')fx('onebutton',9);
+ else if(ev==='doubletap')fx('doubletap',9);
+ else if(ev==='touchshuffle'){
+   const btns=[...document.querySelectorAll('.touch button')];const labels=btns.map(b=>b.textContent);
+   btns.forEach((b,i)=>b.textContent=labels[(i+2)%labels.length]);
+   setTimeout(()=>btns.forEach((b,i)=>b.textContent=labels[i]),7000);
+ }
+ else if(ev==='bossrage'){fx('fastvillains',9);enemies.forEach(e=>{if(e.boss)e.hp+=1})}
+ else if(ev==='bossshield')fx('bossshield',6);
+ else if(ev==='lasergrid')fx('lasergrid',7);
+ else if(ev==='hominggoo'){for(let i=0;i<4;i++)projectiles.push({x:120+i*230,y:110,vx:0,vy:1,r:13,homing:true})}
+ else if(ev==='villainteleport')enemies.forEach((e,i)=>{if(e.hp>0&&!e.boss){e.x=Math.max(20,Math.min(900,player.x+(i%2?150:-150)));e.y=456}});
+ else if(ev==='giantvillains'){fx('giantvillains',8);enemies.forEach(e=>{if(!e.boss){e.w=64;e.h=66;e.y=434}})}
+ else if(ev==='fastvillains')fx('fastvillains',8);
+ else if(ev==='portalrunaway')fx('portalrunaway',8);
+ else if(ev==='invisiblekey')fx('invisiblekey',8);
+ else if(ev==='decoyshards'){decoyShards=[];for(let i=0;i<6;i++)decoyShards.push({x:90+i*145,y:430-(i%3)*55,taken:false})}
+ else if(ev==='shrinkplatforms')fx('shrinkplatforms',8);
+ else if(ev==='lavafloor')fx('lavafloor',7);
+ else if(ev==='zoomtroll')fx('zoomtroll',7);
+ else if(ev==='darkness')fx('darkness',7);
+ else if(ev==='scoretax')score=Math.max(0,score-300);
+ else if(ev==='combosteal'){combo=1;comboTimer=0}
+ else if(ev==='shieldsteal')shield=false;
+ else if(ev==='perfectprediction'){brain.confidence=100;brain.predictedX=player.x;fx('perfectprediction',6)}
+ else if(ev==='anvilrain'){for(let i=0;i<8;i++)anvils.push({x:70+i*115,y:-40-i*70,vy:2})}
+ else if(ev==='slimerain'){for(let i=0;i<4&&enemies.length<14;i++)enemies.push({x:130+i*220,y:456,w:42,h:44,dir:i%2?-1:1,base:1.25,hp:1,boss:false,ignoresEcho:false,type:i%4,phase:i,name:'Rain '+VILLAIN_NAMES[i%4]})}
+ else if(ev==='toxicpuddles')fx('toxicpuddles',9);
+ else if(ev==='randomteleport'){player.x=60+Math.random()*820;player.y=180+Math.random()*220;player.vy=0}
+ else if(ev==='swapvillain'){const e=enemies.find(en=>en.hp>0&&!en.boss);if(e){const px=player.x,py=player.y;player.x=e.x;player.y=e.y-10;e.x=px;e.y=456}}
+ else if(ev==='invertcolors')fx('invertcolors',7);
+ else if(ev==='rotatescreen')fx('rotatescreen',6);
+ else if(ev==='safecircle')fx('safecircle',9);
+ else if(ev==='spikewalls')fx('spikewalls',8);
+ else if(ev==='gravitypulse')fx('gravitypulse',8);
+ else if(ev==='platformfall')fx('platformfall',8);
+ else if(ev==='shardtax'){const got=shards.filter(sh=>sh.taken);if(got.length)got[got.length-1].taken=false;score=Math.max(0,score-150)}
+ else if(ev==='keyrunaway')fx('keyrunaway',8);
+ else if(ev==='echoresist'){enemies.forEach(e=>e.ignoresEcho=true);fx('echoresist',9)}
+ else if(ev==='dashburst')fx('dashburst',8);
+ else if(ev==='villainclone'){const src=enemies.filter(e=>e.hp>0&&!e.boss).slice(0,3);src.forEach(e=>{if(enemies.length<14)enemies.push({...e,x:Math.max(20,Math.min(900,e.x+90)),name:e.name+' Clone'})})}
+ else if(ev==='finalcountdown'){fx('fastvillains',6);fx('lasergrid',6);for(let i=0;i<5;i++)anvils.push({x:110+i*180,y:-50-i*80,vy:2})}
+}
+function trollEvent(isCombo){
+ const events=['reverse','disco','tiny','giant','taunt','bonus','fakeach','flip','slow','fast','invisible','ghostplats','quake','anvil','runaway','swap','fakegameover','lowbattery','bounce','score1','wind','wings','freeze','dance','mirror','bgshuffle','shardshuffle','keyswap','luckywheel','powerparty','minislimes','portalparty','trailparty'];
+ let ev=events[Math.floor(Math.random()*events.length)];
+ if(ev===lastTroll)ev=events[(events.indexOf(ev)+1+Math.floor(Math.random()*5))%events.length];
+ lastTroll=ev;
+ if(!isCombo&&Math.random()<.32){comboTroll=true;setTimeout(()=>{if(playing&&!paused)trollEvent(true)},900)}
+ if(ev==='reverse'){reverseTimer=4;show('😂 TROLL TWIST: Controls reversed for 4 seconds!');meme('scratch')}
+ else if(ev==='disco'){discoTimer=6;show('🪩 TROLL TWIST: Disco mode!');meme('airhorn')}
+ else if(ev==='tiny'){sizeScale=.62;sizeTimer=6;show('🤏 TROLL TWIST: Tiny hero mode!');meme('pop')}
+ else if(ev==='giant'){sizeScale=1.45;sizeTimer=6;show('🦖 TROLL TWIST: Giant hero mode!');meme('boom')}
+ else if(ev==='taunt'){show(TAUNTS[Math.floor(Math.random()*TAUNTS.length)]);meme('bruh')}
+ else if(ev==='bonus'){score+=250;burst(player.x+18,player.y,'#ffd51f',45);show('🎁 Bonus rain! +250 points');meme('power')}
+ else if(ev==='flip'){flipTimer=5;show('🙃 TROLL TWIST: Upside-down screen for 5 seconds!');meme('scratch')}
+ else if(ev==='slow'){slowTimer=5;show('🐌 TROLL TWIST: Slow motion!');meme('bruh')}
+ else if(ev==='fast'){fastTimer=5;show('⏩ TROLL TWIST: Fast-forward mode!');meme('airhorn')}
+ else if(ev==='invisible'){invisibleTimer=5;show('👻 TROLL TWIST: Invisible hero! Remember where you are!');meme('pop')}
+ else if(ev==='ghostplats'){platformGhostTimer=5;show('🫥 TROLL TWIST: Platforms are almost invisible!');meme('scratch')}
+ else if(ev==='quake'){quakeTimer=4;show('🌍 TROLL TWIST: Earthquake!');meme('boom')}
+ else if(ev==='anvil'){for(let i=0;i<3;i++)anvils.push({x:120+Math.random()*720,y:-40-i*90,vy:2});show('🧨 TROLL TWIST: Falling anvils — move away from the shadows!');meme('boom')}
+ else if(ev==='runaway'){runawayTimer=6;show('🏃 TROLL TWIST: The shards are running away!');meme('boing')}
+ else if(ev==='swap'){const old=selectedCharacter;selectCharacter((selectedCharacter+1+Math.floor(Math.random()*3))%4);show('🔀 TROLL TWIST: Character swapped from '+CHARACTERS[old].name+' to '+CHARACTERS[selectedCharacter].name+'!')}
+ else if(ev==='fakegameover'){trollOverlay='GAME OVER? 😂 Just kidding!';trollOverlayTimer=2;meme('sad')}
+ else if(ev==='lowbattery'){trollOverlay='🔋 Low battery 1% … joke! Keep playing';trollOverlayTimer=2;meme('pop')}
+ else if(ev==='bounce'){bounceTimer=7;show('🏀 TROLL TWIST: Bouncy floor!');meme('boing')}
+ else if(ev==='score1'){score+=1;show('🎁 TROLL GIFT: +1 point. You are welcome.');meme('pop')}
+ else if(ev==='wind'){windDir=Math.random()<.5?-1:1;windTimer=6;show('🌪️ WIND STORM! The wind pushes you '+(windDir>0?'RIGHT →':'← LEFT'));meme('scratch')}
+ else if(ev==='wings'){flyTimer=7;show('🪽 WINGS! Hold Space / ↑ to fly for 7 seconds');meme('power')}
+ else if(ev==='freeze'){freezeTimer=5;show('🧊 TIME FREEZE! Villains cannot move');meme('pop')}
+ else if(ev==='dance'){danceTimer=6;show('💃 VILLAIN DANCE PARTY! They forgot to chase you');meme('airhorn')}
+ else if(ev==='mirror'){mirrorTimer=8;show('🪞 MIRROR CLONE! Your clone copies you from the other side');meme('power')}
+ else if(ev==='bgshuffle'){bgOverride=Math.floor(Math.random()*50);bgTimer=8;show('🌆 BACKGROUND SHUFFLE! Welcome to '+BG_THEMES[bgOverride][0]);meme('scratch')}
+ else if(ev==='shardshuffle'){const open=shards.filter(sh=>!sh.taken);const pos=open.map(sh=>[sh.x,sh.y]);pos.sort(()=>Math.random()-.5);open.forEach((sh,i)=>{sh.x=pos[i][0];sh.y=pos[i][1]});show('🔀 SHARD SHUFFLE! The Memory Shards changed places');meme('boing')}
+ else if(ev==='keyswap'){if(!keyItem.taken){const kx=keyItem.x,ky=keyItem.y;keyItem.x=goal.x;keyItem.y=goal.y+35;goal.x=Math.max(40,Math.min(900,kx));goal.y=Math.max(150,ky-35);show('🔑 PORTAL-KEY SWAP! The key and portal traded places')}else{score+=150;show('🔑 Key already collected — bonus +150 instead')}meme('pop')}
+ else if(ev==='luckywheel'){const prizes=['+500 points','extra life','shield','power ready','+1 troll point'];const prize=prizes[Math.floor(Math.random()*prizes.length)];
+   if(prize==='+500 points')score+=500;else if(prize==='extra life')lives=Math.min(5,lives+1);else if(prize==='shield')shield=true;else if(prize==='power ready')powerCooldown=0;else score+=1;
+   show('🎡 LUCKY WHEEL: You won '+prize+'!');meme('airhorn')}
+ else if(ev==='powerparty'){powerCooldown=0;echoCooldown=0;dashCooldown=0;shield=true;rageTimer=Math.max(rageTimer,4);show('⭐ POWER PARTY! Power, Echo and dash are ready + shield + rage');meme('power')}
+ else if(ev==='minislimes'){for(let i=0;i<3&&enemies.length<12;i++)enemies.push({x:180+i*260,y:456,w:42,h:44,dir:i%2?-1:1,base:1.15,hp:1,boss:false,ignoresEcho:false,type:i%4,phase:i,name:'Mini '+VILLAIN_NAMES[i%4]});show('🟢 MINI-SLIME INVASION! Three extra villains appeared');meme('boom')}
+ else if(ev==='portalparty'){fakePortal={x:80+Math.random()*760,y:425,w:16,h:75,cooldown:0};show('🌀 PORTAL PARTY! A new suspicious portal appeared…');meme('scratch')}
+ else if(ev==='trailparty'){for(let i=0;i<5;i++)setTimeout(()=>burst(player.x+18,player.y+25,['#ff4dff','#00e5ff','#b6ff00','#ffd51f','#ff7a00'][i],22),i*140);score+=200;show('🌈 RAINBOW TRAIL PARTY! +200 points');meme('power')}
+ else if(GOD_TROLLS.includes(ev))applyGodTroll(ev);
+ else{show('🏆 Fake Achievement: Professional Troll Survivor (+0)');meme('pop')}
+ if(isCombo)show('🤪 COMBO TWIST! '+message);
+}
+function usePower(){
+ if(!playing||paused||powerCooldown>0||hasFx('nopower'))return;
+ const hero=CHARACTERS[selectedCharacter];powerCooldown=hero.cd;record('power');meme('power');
+ if(selectedCharacter===0){
+  burst(player.x+18,player.y+25,'#a78bfa',28);
+  player.x=Math.max(0,Math.min(924,player.x+player.face*155));invulnerable=Math.max(invulnerable,2);
+  burst(player.x+18,player.y+25,'#e9d5ff',28);show('🥷 Shadow Blink! Villains cannot see you for 2 seconds');
+ }else if(selectedCharacter===1){
+  meme('boom');burst(player.x+18,player.y+25,'#ff7a00',55);let hitCount=0;
+  for(const e of enemies){if(e.hp>0&&Math.hypot(e.x+e.w/2-(player.x+18),e.y+e.h/2-(player.y+25))<185){if(e.boss&&hasFx('bossshield')){show('🛡️ Boss Shield blocked Pumpkin Blast!');continue}e.hp--;hitCount++;e.x+=Math.sign(e.x-player.x||1)*45;if(e.hp<=0)score+=e.boss?1200:200}}
+  score+=hitCount*150;show(hitCount?'🎃 Pumpkin Blast hit '+hitCount+' villain(s)!':'🎃 Pumpkin Blast — no villain was close enough');
+ }else if(selectedCharacter===2){
+  shield=true;invulnerable=Math.max(invulnerable,3);burst(player.x+18,player.y+25,'#fbbf24',40);
+  for(const e of enemies)if(e.hp>0&&Math.abs(e.x-player.x)<170)e.x+=Math.sign(e.x-player.x||1)*80;
+  show('🛡️ Knight Shield! You are protected and villains are pushed back');
+ }else{
+  rageTimer=6;burst(player.x+18,player.y+25,'#f59e0b',42);
+  show('🧸 Bear Rage! Faster running and shards fly towards you for 6 seconds');
+ }
+ award('power','Used a character power');
+}
+addEventListener('keydown',e=>{
+ if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();
+ if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){if(!keys.left)record('left');keys.left=true}
+ if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){if(!keys.right)record('right');keys.right=true}
+ const doAction=action=>{
+   const run=()=>{
+     let a=action;
+     if(hasFx('ctrlswap'))a={jump:'dash',dash:'echo',echo:'power',power:'jump'}[a]||a;
+     if(a==='jump')jump();else if(a==='dash')dash();else if(a==='echo')deployEcho();else if(a==='power')usePower();
+   };
+   if(hasFx('inputlag'))setTimeout(run,380);else run();
+ };
+ if(['ArrowUp','w','W',' '].includes(e.key)){e.preventDefault();jumpHeld=true;
+   if(!e.repeat){if(hasFx('onebutton')){oneButtonDir*=-1;player.face=oneButtonDir;doAction('jump')}else doAction('jump')}}
+ if(e.key==='Shift'||e.key==='x'||e.key==='X')doAction('dash');
+ if(e.key==='e'||e.key==='E')doAction('echo');
+ if(e.key==='q'||e.key==='Q')doAction('power');
+ if(e.key==='c'||e.key==='C')selectCharacter(selectedCharacter+1);
+ if(e.key==='p'||e.key==='P')paused=!paused;
+ if(e.key==='r'||e.key==='R')startGame();
+});
+addEventListener('keyup',e=>{if(['ArrowUp','w','W',' '].includes(e.key))jumpHeld=false;
+ if(hasFx('sticky'))return;
+ if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')keys.left=false;
+ if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')keys.right=false});
+function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function burst(px,py,col,n){for(let i=0;i<n;i++)particles.push({x:px,y:py,vx:(Math.random()-.5)*6,vy:(Math.random()-.7)*6,life:.55,col})}
+function learn(dt){
+ if(keys.left)brain.left+=dt;if(keys.right)brain.right+=dt;brain.samples+=dt;
+ const bias=(brain.right-brain.left)/Math.max(1,brain.right+brain.left);
+ brain.confidence=Math.min(98,Math.round((16+brain.samples*2+brain.jumps*1.25+brain.dashes*2+(level-1)*2.1)*difficulty));
+ brain.predictedX=Math.max(30,Math.min(900,player.x+player.face*(65+brain.confidence*1.55)+bias*95));
+ [40,70,90].forEach(t=>{if(brain.confidence>=t&&!brain.taunts.has(t)){brain.taunts.add(t);show(t===40?'E.C.H.O.: “I am learning your pattern…”':t===70?'E.C.H.O.: “Your next move is becoming predictable.”':'E.C.H.O.: “I know you now. Change your pattern!”')}});
+}
+function hurt(source){
+ if(invulnerable>0)return;
+ if(shield){shield=false;invulnerable=1.6;show('Shield saved you from '+source+'!');burst(player.x+18,player.y+25,'#00e5ff',24);return}
+ lives--;burst(player.x+18,player.y+25,'#fff',24);meme('bruh');loseMock=mockMessage();trollOverlay=loseMock;trollOverlayTimer=2.4;
+ if(lives<=0){playing=false;won=false;meme('sad');saveScore()}
+ else{player.x=35;player.y=438;player.vx=player.vy=0;invulnerable=1.5;show(loseMock+'  (Lost to '+source+')')}
+}
+function update(dt){
+ if(trollOverlayTimer>0){trollOverlayTimer-=dt;if(trollOverlayTimer<=0)trollOverlay='';return}
+ if(slowTimer>0)dt*=.45;else if(fastTimer>0)dt*=1.65;
+ particles=particles.filter(p=>(p.life-=dt)>0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18});
+ if(!playing||paused)return;
+ time+=dt;messageTimer=Math.max(0,messageTimer-dt);invulnerable=Math.max(0,invulnerable-dt);
+ echoCooldown=Math.max(0,echoCooldown-dt);dashCooldown=Math.max(0,dashCooldown-dt);powerCooldown=Math.max(0,powerCooldown-dt);rageTimer=Math.max(0,rageTimer-dt);
+ reverseTimer=Math.max(0,reverseTimer-dt);discoTimer=Math.max(0,discoTimer-dt);
+ flipTimer=Math.max(0,flipTimer-dt);slowTimer=Math.max(0,slowTimer-dt);fastTimer=Math.max(0,fastTimer-dt);
+ invisibleTimer=Math.max(0,invisibleTimer-dt);platformGhostTimer=Math.max(0,platformGhostTimer-dt);
+ quakeTimer=Math.max(0,quakeTimer-dt);runawayTimer=Math.max(0,runawayTimer-dt);bounceTimer=Math.max(0,bounceTimer-dt);
+ windTimer=Math.max(0,windTimer-dt);flyTimer=Math.max(0,flyTimer-dt);freezeTimer=Math.max(0,freezeTimer-dt);
+ danceTimer=Math.max(0,danceTimer-dt);mirrorTimer=Math.max(0,mirrorTimer-dt);
+ if(bgTimer>0){bgTimer-=dt;if(bgTimer<=0)bgOverride=-1}
+ for(const k in FX){FX[k]-=dt;if(FX[k]<=0){delete FX[k];
+   if(k==='sticky'){keys.left=keys.right=false}
+   if(k==='giantvillains')enemies.forEach(e=>{if(!e.boss){e.w=42;e.h=44;e.y=456}});
+   if(k==='shrinkplatforms')platforms.forEach(pl=>pl.w=pl.baseW);
+   if(k==='platformfall')platforms.forEach(pl=>pl.y=pl.baseY);
+ }}
+ if(hasFx('ctrlroulette')){rouletteTick-=dt;if(rouletteTick<=0){rouletteTick=2;if(Math.random()<.5)fx('ctrlswap',2.1);else delete FX.ctrlswap;show('🎰 Control Roulette changed the controls!')}}
+ if(hasFx('shrinkplatforms'))platforms.forEach(pl=>{if(pl.baseY<500)pl.w=pl.baseW*.55});
+ if(hasFx('platformfall'))platforms.forEach((pl,i)=>{if(pl.baseY<500)pl.y=pl.baseY+Math.sin(time*2.4+i)*34});
+ if(hasFx('portalrunaway')&&Math.abs(player.x-goal.x)<230)goal.x=Math.max(40,Math.min(900,goal.x+Math.sign(goal.x-player.x||1)*dt*130));
+ if(hasFx('keyrunaway')&&!keyItem.taken&&Math.hypot(player.x-keyItem.x,player.y-keyItem.y)<190){keyItem.x=Math.max(35,Math.min(925,keyItem.x+Math.sign(keyItem.x-player.x||1)*dt*150))}
+ if(hasFx('dashburst')&&Math.random()<dt*.55){player.vx=player.face*14;burst(player.x+18,player.y+25,'#00e5ff',14);show('⚡ Random dash burst!')}
+ if(hasFx('lavafloor')&&player.y+player.h>492&&player.ground)hurt('lava floor');
+ if(hasFx('toxicpuddles')&&player.ground&&player.y>440&&[150,430,720].some(px=>Math.abs(player.x+18-px)<55))hurt('a toxic puddle');
+ if(hasFx('safecircle')&&Math.hypot(player.x+18-480,player.y+25-320)>285&&Math.random()<dt*.8)hurt('outside the safe circle');
+ if(hasFx('spikewalls')&&(player.x<55||player.x>870))hurt('spike walls');
+ if(hasFx('lasergrid')&&[240,480,720].some(lx=>Math.abs(player.x+18-lx)<12)&&player.y+player.h>300)hurt('laser grid');
+ for(const d of decoyShards)if(!d.taken&&Math.hypot(player.x+18-d.x,player.y+25-d.y)<38){d.taken=true;score=Math.max(0,score-75);meme('bruh');show('😂 Decoy shard! -75 points')}
+ if(windTimer>0)player.x=Math.max(0,Math.min(924,player.x+windDir*dt*95));
+ if(flyTimer>0&&jumpHeld){player.vy=-5.2;player.jumps=0;burst(player.x+18,player.y+48,'#fff',2)}
+ for(const a of anvils){a.vy+=.35;a.y+=a.vy;
+  if(a.y>455){a.y=999;burst(a.x,485,'#9ca3af',24);meme('boom')}
+  else if(Math.abs(player.x+18-a.x)<34&&Math.abs(player.y+25-a.y)<42){a.y=999;hurt('a falling anvil')}}
+ anvils=anvils.filter(a=>a.y<700);
+ if(sizeTimer>0){sizeTimer-=dt;if(sizeTimer<=0)sizeScale=1}
+ if(fakePortal&&fakePortal.cooldown>0)fakePortal.cooldown-=dt;
+ trollTimer-=dt;if(trollTimer<=0){trollEvent();trollTimer=nextTrollDelay();if(Math.random()<.25)trollTimer=Math.min(trollTimer,2.5)}
+ if(echo&&(echo.timer-=dt)<=0)echo=null;
+ comboTimer-=dt;if(comboTimer<=0)combo=1;
+ learn(dt);
+ for(const p of platforms){p.prevX=p.x;if(p.move)p.x=p.baseX+Math.sin(time*1.15+p.phase)*p.move;if(standing===p&&player.ground)player.x+=p.x-p.prevX}
+ const speed=(rageTimer>0?6.4:4.7)*(levelTwist==='Speed boost'?1.35:1);
+ let target=(keys.right?speed:0)-(keys.left?speed:0);
+ if(hasFx('onebutton'))target=oneButtonDir*speed;
+ if(hasFx('autorun'))target=(player.face||1)*speed*1.15;
+ if(hasFx('chargewalk'))target*=0.25+Math.abs(Math.sin(time*3.2))*1.7;
+ if(reverseTimer>0||levelTwist==='Reverse controls')target=-target;
+ if(levelTwist==='Slippery floor'||levelTwist==='Ice slide')player.vx+=(target-player.vx)*.045;
+ else if(Math.abs(player.vx)>speed)player.vx*=.86;else player.vx=target;
+ if(target)player.face=Math.sign(target);
+ player.vy+=((levelTwist==='Low gravity'||levelTwist==='Moon jump')?.36:levelTwist==='Heavy gravity'?.9:.65)
+  *(hasFx('gravityflip')?-1:1)*(hasFx('gravitypulse')?(Math.sin(time*5)>0?1.8:.25):1);
+ if(hasFx('gravityflip')&&player.y<88){player.y=88;player.vy=Math.max(player.vy,0);player.ground=true;player.jumps=0}player.x=Math.max(0,Math.min(924,player.x+player.vx));player.y+=player.vy;player.ground=false;standing=null;
+ for(const p of platforms)if(hit(player,p)&&player.vy>=0&&player.y+player.h-player.vy<=p.y+9){player.y=p.y-player.h;
+   if(bounceTimer>0&&p.y>=500&&player.vy>5){player.vy=-11;player.jumps=1;meme('boing');show('🏀 Boing! Bouncy floor!')}
+   else{player.vy=0;player.ground=true;player.jumps=0;standing=p}}
+ if(player.y>565)hurt('the void');
+ for(const s of shards){s.spin+=dt*4;if(rageTimer>0&&!s.taken&&Math.hypot(player.x+18-s.x,player.y+25-s.y)<190){s.x+=(player.x+18-s.x)*dt*3.2;s.y+=(player.y+25-s.y)*dt*3.2}
+  if(runawayTimer>0&&!s.taken&&Math.hypot(player.x+18-s.x,player.y+25-s.y)<150){s.x=Math.max(35,Math.min(925,s.x+Math.sign(s.x-(player.x+18)||1)*dt*95))}if(!s.taken&&Math.hypot(player.x+18-s.x,player.y+25-s.y)<40){s.taken=true;combo=Math.min(5,combo+(comboTimer>0?1:0));comboTimer=3;score+=100*combo;burst(s.x,s.y,'#ffd51f',18);meme('pop');show('Memory Shard recovered · Combo ×'+combo);award('shard','First Memory Shard');if(combo>=5)award('combo5','Combo Master ×5')}}
+ if(!keyItem.taken&&Math.hypot(player.x+18-keyItem.x,player.y+25-keyItem.y)<42){keyItem.taken=true;score+=300;show('🔑 Portal key collected!');burst(keyItem.x,keyItem.y,'#ffd51f',24);beep(1046,.18,'triangle')}
+ if(power&&!power.taken&&Math.hypot(player.x+18-power.x,player.y+25-power.y)<42){power.taken=true;if(power.type==='shield'){shield=true;show('Shield activated')}else{lives=Math.min(5,lives+1);show('Extra life recovered')}score+=150;beep(1046,.18,'triangle')}
+ for(const l of lasers){const active=Math.sin(time*2.2+l.offset)>-.15;if(active&&Math.abs(player.x+18-l.x)<13&&player.y+player.h>l.y1&&player.y<l.y2)hurt('a laser trap')}
+ const adapt=(1+score/3200+(level-1)*.055+brain.confidence/300)*difficulty*(hasFx('fastvillains')?1.9:1);
+ for(const e of enemies){
+  if(e.hp<=0)continue;
+  const targetX=hasFx('perfectprediction')?player.x:(echo&&!e.ignoresEcho)?echo.x:brain.predictedX;
+  const dir=Math.sign(targetX-e.x)||e.dir;
+  if(freezeTimer<=0&&danceTimer<=0)e.x=Math.max(15,Math.min(960-e.w,e.x+dir*e.base*adapt));
+  if(danceTimer>0)e.phase+=dt*14;
+  e.phase+=dt*(e.boss?3.2:5);
+  if(e.type==='king'){
+   e.y=392+Math.sin(time*2.2)*24;bossShotTimer-=dt;
+   if(bossShotTimer<=0){bossShotTimer=e.hp<=3?1.35:2.1;projectiles.push({x:e.x+18,y:e.y+58,vx:-3.6,vy:1.1,r:13});show('👑 Toxic King throws toxic goo — jump or dash away!');meme('pop')}
+  }
+  if(hit(player,e)&&invulnerable<=0){
+   if(player.vy>2&&player.y+player.h-e.y<30){if(e.boss&&hasFx('bossshield')){player.vy=-10;show('🛡️ Boss Shield blocked your stomp!')}else{e.hp-=rageTimer>0?2:1;meme('boom');player.vy=-10;score+=e.boss?400:200;burst(e.x+e.w/2,e.y,'#ff3b7a',26);beep(180,.16,'square');if(e.hp<=0){score+=e.boss?1200:0;show(e.boss?e.name+' defeated! Escape through the portal!':e.name+' destroyed');if(e.boss)award('boss','Villain Boss Slayer')}else show(e.name+' hit! HP left: '+e.hp)}}
+   else hurt(e.name);
+  }
+ }
+ for(const pr of projectiles){
+  if(pr.homing){const dx=player.x+18-pr.x,dy=player.y+25-pr.y,d=Math.max(1,Math.hypot(dx,dy));pr.vx+=dx/d*.14;pr.vy+=dy/d*.14;pr.vx*=.985;pr.vy*=.985}
+  pr.x+=pr.vx;pr.y+=pr.vy;if(!pr.homing)pr.vy+=.045;
+  if(Math.hypot(player.x+18-pr.x,player.y+25-pr.y)<pr.r+20){pr.y=999;hurt('toxic goo')}}
+ projectiles=projectiles.filter(pr=>pr.x>-30&&pr.x<990&&pr.y<560);
+ if(fakeShard&&!fakeShard.taken&&Math.hypot(player.x+18-fakeShard.x,player.y+25-fakeShard.y)<40){
+  fakeShard.taken=true;score=Math.max(0,score-50);burst(fakeShard.x,fakeShard.y,'#ff4dff',35);meme('bruh');
+  show('😂 TROLLED! That was a fake shard (-50). Real shards are golden!');
+ }
+ if(fakePortal&&fakePortal.cooldown<=0&&hit(player,fakePortal)){
+  fakePortal.cooldown=5;player.x=35;player.y=438;player.vx=player.vy=0;meme('scratch');
+  show('😂 TROLLED! Fake portal sent you back to the start!');
+ }
+ if(hit(player,goal)){
+  const bossAlive=enemies.some(e=>e.boss&&e.hp>0);
+  if(shards.every(s=>s.taken)&&keyItem.taken&&!bossAlive){
+   score+=700+Math.max(0,350-Math.floor(time)*2);
+   if(level===50){playing=false;won=true;award('win','Defeated the Toxic King');saveScore();meme('airhorn')}
+   else{level++;if(level%5===1&&level>1){lives=Math.min(5,lives+1);show('Zone cleared! Extra life earned')}makeLevel();meme('airhorn');startMusic()}
+  }else{player.x=goal.x-58;show(bossAlive?'Defeat the villain boss first!':!keyItem.taken?'Portal locked — find the golden key!':'Collect every Memory Shard first!')}
+ }
+}
+function saveScore(){
+ if(scoreSaved)return;scoreSaved=true;
+ const name=playerDisplayName();
+ try{let board=JSON.parse(localStorage.getItem('neonEchoBoard')||'[]');board.push({name,score,level,time:Math.floor(time)});board.sort((a,b)=>b.score-a.score);board=board.slice(0,5);localStorage.setItem('neonEchoBoard',JSON.stringify(board));renderBoard()}catch(e){}
+}
+function renderBoard(){
+ try{const board=JSON.parse(localStorage.getItem('neonEchoBoard')||'[]');
+ document.getElementById('board').textContent=board.length?'🏆 Leaderboard: '+board.map((b,i)=>(i+1)+'. '+b.name+' — '+b.score).join(' · '):'🏆 Leaderboard: finish a game to set the first score';}catch(e){}
+}
+function drawAstronaut(px,py,ghost){
+ x.save();x.globalAlpha=ghost?.55:(invulnerable>0&&Math.floor(time*10)%2?.35:1);
+ if(ghost){x.shadowColor='#ff4dff';x.shadowBlur=22}
+ const cx=px+18,bob=player&&player.ground&&Math.abs(player.vx)>.4?Math.sin(time*16)*2:0;
+ // feet
+ x.fillStyle='#fff';x.strokeStyle='#111';x.lineWidth=2;
+ x.beginPath();x.ellipse(cx-10,py+49,9,6,0,0,7);x.ellipse(cx+10,py+49,9,6,0,0,7);x.fill();x.stroke();
+ if(selectedCharacter===0){ // Shadow Hood
+  x.fillStyle=ghost?'#c084fc':'#5b3a1e';x.beginPath();x.moveTo(cx-17,py+48);x.lineTo(cx-13,py+16);x.lineTo(cx-20,py+2);x.lineTo(cx+2,py-4);x.lineTo(cx+18,py+10);x.lineTo(cx+15,py+48);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#050505';x.beginPath();x.ellipse(cx+2,py+20,13,15,0,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.moveTo(cx-7,py+18);x.lineTo(cx+1,py+20);x.lineTo(cx-6,py+24);x.closePath();x.moveTo(cx+13,py+18);x.lineTo(cx+5,py+20);x.lineTo(cx+12,py+24);x.closePath();x.fill();
+ }else if(selectedCharacter===1){ // Pumpkin Trickster
+  x.fillStyle=ghost?'#fdba74':'#ff7a00';x.beginPath();x.ellipse(cx,py+22,20,19,0,0,7);x.fill();x.stroke();
+  x.strokeStyle='#c2410c';x.beginPath();x.ellipse(cx,py+22,10,18,0,0,7);x.stroke();
+  x.fillStyle='#5b3a1e';x.fillRect(cx-4,py-2,9,8);
+  x.fillStyle='#111';x.beginPath();x.moveTo(cx-13,py+17);x.lineTo(cx-4,py+20);x.lineTo(cx-12,py+24);x.closePath();x.moveTo(cx+13,py+17);x.lineTo(cx+4,py+20);x.lineTo(cx+12,py+24);x.closePath();x.fill();
+  x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.moveTo(cx-12,py+31);x.lineTo(cx-5,py+27);x.lineTo(cx,py+32);x.lineTo(cx+6,py+27);x.lineTo(cx+12,py+31);x.stroke();
+  x.fillStyle='#4c1d95';x.fillRect(cx-13,py+39,26,10);
+ }else if(selectedCharacter===2){ // Beard Knight
+  x.fillStyle='#374151';x.fillRect(cx-14,py+38,28,11);x.strokeRect(cx-14,py+38,28,11);
+  x.fillStyle=ghost?'#fde68a':'#b45309';x.beginPath();x.moveTo(cx-16,py+18);x.lineTo(cx+16,py+18);x.lineTo(cx+9,py+43);x.lineTo(cx,py+36);x.lineTo(cx-9,py+43);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#fbbf24';x.fillRect(cx-4,py+24,8,7);
+  x.fillStyle='#4b5563';x.beginPath();x.moveTo(cx-17,py+18);x.lineTo(cx,py-5);x.lineTo(cx+18,py+18);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#fff';x.beginPath();x.ellipse(cx+6,py+17,6,4,0,0,7);x.fill();x.fillStyle='#111';x.fillRect(cx+7,py+15,3,3);
+ }else{ // Stitched Bear
+  x.fillStyle=ghost?'#d6b48c':'#6b4a35';
+  x.beginPath();x.arc(cx-15,py+5,9,0,7);x.arc(cx+15,py+5,9,0,7);x.fill();x.stroke();
+  x.beginPath();x.ellipse(cx,py+22,20,20,0,0,7);x.fill();x.stroke();
+  x.fillStyle='#3f2a20';x.fillRect(cx-13,py+39,26,10);
+  x.strokeStyle='#fde68a';x.lineWidth=4;x.beginPath();x.moveTo(cx-11,py+13);x.lineTo(cx+1,py+25);x.moveTo(cx+1,py+13);x.lineTo(cx-11,py+25);x.stroke();
+  x.fillStyle='#fff';x.beginPath();x.ellipse(cx+11,py+17,5,4,0,0,7);x.fill();x.fillStyle='#111';x.fillRect(cx+11,py+15,3,3);
+  x.strokeStyle='#111';x.lineWidth=2;x.beginPath();x.moveTo(cx-4,py+33);x.lineTo(cx+9,py+33);x.stroke();
+ }
+ if(rageTimer>0&&!ghost){x.strokeStyle='#f59e0b';x.lineWidth=4;x.shadowColor='#f59e0b';x.shadowBlur=18;x.beginPath();x.arc(cx,py+25,34+Math.sin(time*12)*3,0,7);x.stroke();x.shadowBlur=0}
+ if(shield&&!ghost){x.strokeStyle='#00e5ff';x.lineWidth=3;x.beginPath();x.arc(cx,py+27,36,0,7);x.stroke()}
+ x.restore();
+}
+function drawVillain(e){
+ const hop=e.boss?Math.abs(Math.sin(e.phase))*10:Math.abs(Math.sin(e.phase))*7;
+ const px=e.x,py=e.y-hop,cx=px+e.w/2;
+ x.save();x.shadowColor=e.type==='king'?'#a3e635':'#22c55e';x.shadowBlur=e.boss?24:10;
+ if(e.type==='king'){
+  // Crowned Toxic King final boss
+  x.fillStyle='#2e1065';x.beginPath();x.moveTo(cx-42,py+e.h);x.lineTo(cx-28,py+28);x.lineTo(cx+28,py+28);x.lineTo(cx+44,py+e.h);x.lineTo(cx+18,py+e.h-12);x.lineTo(cx,py+e.h);x.lineTo(cx-18,py+e.h-12);x.closePath();x.fill();
+  x.strokeStyle='#a21caf';x.lineWidth=5;x.stroke();
+  x.fillStyle='#581c87';x.beginPath();x.moveTo(cx-34,py+42);x.lineTo(cx,py+2);x.lineTo(cx+34,py+42);x.lineTo(cx+20,py+58);x.lineTo(cx-20,py+58);x.closePath();x.fill();
+  x.fillStyle='#050505';x.beginPath();x.ellipse(cx,py+42,24,20,0,0,7);x.fill();
+  x.fillStyle='#a3e635';x.beginPath();x.moveTo(cx-17,py+38);x.lineTo(cx-4,py+43);x.lineTo(cx-15,py+49);x.closePath();x.moveTo(cx+17,py+38);x.lineTo(cx+4,py+43);x.lineTo(cx+15,py+49);x.closePath();x.fill();
+  x.fillStyle='#f59e0b';x.strokeStyle='#92400e';x.lineWidth=2;x.beginPath();x.moveTo(cx-24,py+20);x.lineTo(cx-24,py+2);x.lineTo(cx-11,py+13);x.lineTo(cx,py-3);x.lineTo(cx+12,py+13);x.lineTo(cx+24,py+2);x.lineTo(cx+24,py+20);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#fbbf24';[-24,0,24].forEach(o=>{x.beginPath();x.arc(cx+o,py+(o===0?-5:0),6,0,7);x.fill()});
+  x.fillStyle='#84cc16';x.beginPath();x.arc(px+8,py+62,15,0,7);x.arc(px+e.w-8,py+62,15,0,7);x.fill();
+  x.fillStyle='#d9f99d';x.beginPath();x.arc(px+5,py+58,6,0,7);x.arc(px+e.w-11,py+58,6,0,7);x.fill();
+ }else{
+  const cols=['#65d90f','#4ade80','#0f766e','#65a30d'],col=cols[e.type%4];
+  x.fillStyle=col;x.strokeStyle='#14532d';x.lineWidth=3;
+  x.beginPath();x.moveTo(px+3,py+e.h);x.quadraticCurveTo(px,py+12,cx,py+2);x.quadraticCurveTo(px+e.w,py+12,px+e.w-3,py+e.h);
+  x.lineTo(px+e.w*.72,py+e.h-7);x.lineTo(px+e.w*.5,py+e.h);x.lineTo(px+e.w*.28,py+e.h-7);x.closePath();x.fill();x.stroke();
+  if(e.type===3){ // skull slime
+   x.fillStyle='#e7e5e4';x.beginPath();x.ellipse(cx,py+e.h*.38,e.w*.34,e.h*.3,0,0,7);x.fill();x.stroke();
+   x.fillStyle='#111';x.beginPath();x.arc(cx-e.w*.13,py+e.h*.38,5,0,7);x.arc(cx+e.w*.13,py+e.h*.38,5,0,7);x.fill();
+   x.fillStyle='#fde047';x.beginPath();x.arc(cx-e.w*.13,py+e.h*.38,3,0,7);x.arc(cx+e.w*.13,py+e.h*.38,3,0,7);x.fill();
+  }else{
+   x.fillStyle='#fef08a';x.strokeStyle='#111';x.beginPath();x.arc(cx+e.w*.12,py+e.h*.42,e.w*.24,0,7);x.fill();x.stroke();
+   x.fillStyle='#111';x.beginPath();x.arc(cx+e.w*.12,py+e.h*.42,3,0,7);x.fill();
+   x.fillStyle='#ffffffaa';x.beginPath();x.arc(cx+e.w*.2,py+e.h*.32,5,0,7);x.fill();
+   x.strokeStyle='#14532d';x.lineWidth=2;x.beginPath();x.arc(cx,py+e.h*.68,8,.15*Math.PI,.85*Math.PI);x.stroke();
+  }
+ }
+ x.shadowBlur=0;
+ if(e.boss){x.fillStyle='#fff';x.font='bold 14px Arial';x.textAlign='center';x.fillText((e.type==='king'?'👑 ':'')+e.name+' HP '+'♥'.repeat(Math.max(0,e.hp)),cx,py-14)}
+ x.restore();
+}
+function drawBackground(){
+ const theme=BG_THEMES[bgOverride>=0?bgOverride:level-1],name=theme[0],kind=theme[4];
+ const grad=x.createLinearGradient(0,0,0,540);
+ if(discoTimer>0){const hues=[280,180,330,60,120];grad.addColorStop(0,'hsl('+hues[Math.floor(time*5)%5]+',85%,22%)');grad.addColorStop(1,'hsl('+hues[Math.floor(time*5+2)%5]+',85%,45%)')}
+ else{grad.addColorStop(0,theme[1]);grad.addColorStop(.62,theme[2]);grad.addColorStop(1,'#07031f')}
+ x.fillStyle=grad;x.fillRect(0,0,960,540);
+ // sun/moon
+ x.fillStyle=theme[3];x.shadowColor=theme[3];x.shadowBlur=35;x.beginPath();x.arc(800,105,48,0,7);x.fill();x.shadowBlur=0;
+ x.fillStyle='#ffffff55';x.beginPath();x.arc(782,88,12,0,7);x.arc(822,120,8,0,7);x.fill();
+ // stars / particles
+ x.fillStyle='#fff';for(let i=0;i<80;i++){x.globalAlpha=.25+((i*37+level*13)%60)/100;x.fillRect((i*137+level*41)%960,(i*61)%280,2,2)}x.globalAlpha=1;
+ // rainbow
+ if(kind==='rainbow'){['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#a855f7'].forEach((col,i)=>{x.strokeStyle=col;x.lineWidth=13;x.beginPath();x.arc(480,500,390-i*15,Math.PI,0);x.stroke()})}
+ // distant silhouettes by kind
+ x.fillStyle='#00000055';
+ if(kind==='city'||kind==='factory'||kind==='circuit'){
+  for(let i=0;i<12;i++){const bw=58+((i*29+level*7)%45),bh=110+((i*53+level*17)%190),bx=i*82-10;x.fillRect(bx,500-bh,bw,bh);
+   x.fillStyle=theme[3];for(let wy=500-bh+16;wy<485;wy+=24)for(let wx=bx+9;wx<bx+bw-8;wx+=18)if((wx+wy+level)%3)x.fillRect(wx,wy,7,9);x.fillStyle='#00000055'}
+ }else if(kind==='forest'||kind==='haunted'){
+  for(let i=0;i<16;i++){const tx=i*64+((level*19)%25);x.fillRect(tx+22,390,10,110);x.beginPath();x.moveTo(tx,405);x.lineTo(tx+27,285+((i*31)%55));x.lineTo(tx+54,405);x.closePath();x.fill()}
+ }else if(kind==='ice'||kind==='volcano'||kind==='desert'){
+  x.beginPath();x.moveTo(0,500);for(let i=0;i<=8;i++)x.lineTo(i*120,500-(120+((i*67+level*23)%190)));x.lineTo(960,500);x.closePath();x.fill();
+  if(kind==='volcano'){x.fillStyle='#f97316';x.beginPath();x.ellipse(480,318,55,14,0,0,7);x.fill()}
+ }else if(kind==='ocean'){
+  x.strokeStyle='#a5f3fc88';x.lineWidth=4;for(let r=0;r<6;r++){x.beginPath();for(let px=0;px<=960;px+=30)x.lineTo(px,360+r*24+Math.sin(px*.025+time*2+r)*7);x.stroke()}
+  x.fillStyle='#ffffff33';for(let i=0;i<35;i++){x.beginPath();x.arc((i*83+level*29)%960,500-((i*47+time*18)%330),3+(i%4),0,7);x.fill()}
+ }else if(kind==='candy'){
+  for(let i=0;i<10;i++){x.fillStyle=['#f9a8d4','#fde68a','#a7f3d0','#bfdbfe'][i%4];x.beginPath();x.arc(70+i*95,405+Math.sin(time+i)*8,42,0,7);x.fill();x.fillStyle='#fff';x.fillRect(66+i*95,438,8,62)}
+ }else if(kind==='temple'||kind==='throne'){
+  for(let i=0;i<7;i++){const px=70+i*135;x.fillRect(px,300,24,200);x.beginPath();x.moveTo(px-18,300);x.lineTo(px+12,255);x.lineTo(px+42,300);x.closePath();x.fill()}
+  if(kind==='throne'){x.fillStyle='#365314';x.fillRect(405,235,150,265);x.fillStyle='#a3e635';x.font='bold 54px Arial';x.textAlign='center';x.fillText('👑',480,300)}
+ }else if(kind==='space'||kind==='storm'){
+  for(let i=0;i<7;i++){x.fillStyle=['#f59e0b','#38bdf8','#f472b6','#a3e635'][i%4];x.beginPath();x.arc(90+i*135,120+((i*43+level*11)%150),20+(i%3)*8,0,7);x.fill();x.strokeStyle='#ffffff66';x.beginPath();x.ellipse(90+i*135,120+((i*43+level*11)%150),38,10,-.4,0,7);x.stroke()}
+ }
+ // grid + hills
+ x.strokeStyle='#ffffff18';x.lineWidth=1;for(let gx=0;gx<=960;gx+=60){x.beginPath();x.moveTo(gx,80);x.lineTo(gx,500);x.stroke()}
+ x.fillStyle='#00000066';x.beginPath();x.moveTo(0,500);x.lineTo(170,355);x.lineTo(350,500);x.lineTo(545,330);x.lineTo(745,500);x.lineTo(890,380);x.lineTo(960,500);x.fill();
+ x.fillStyle='#ffffffcc';x.font='bold 15px Arial';x.textAlign='center';x.fillText('🌆 '+name+' · Twist: '+levelTwist,480,104);
+ }
+function draw(){
+ x.clearRect(0,0,960,540);
+ x.save();
+ if(flipTimer>0){x.translate(480,270);x.rotate(Math.PI);x.translate(-480,-270)}
+ if(quakeTimer>0)x.translate((Math.random()-.5)*12,(Math.random()-.5)*9);
+ if(hasFx('rotatescreen')){x.translate(480,270);x.rotate(Math.PI/2);x.translate(-480,-270)}
+ if(hasFx('zoomtroll')&&player){const z=1.28+Math.sin(time*3)*.12;x.translate(player.x+18,player.y+25);x.scale(z,z);x.translate(-(player.x+18),-(player.y+25))}
+ drawBackground();
+ if(!player){x.restore();return}
+ for(const p of platforms){x.globalAlpha=platformGhostTimer>0?.16:1;x.fillStyle=p.move?'#173f6b':'#43207d';x.fillRect(p.x,p.y,p.w,p.h);x.fillStyle='#2b1157';for(let i=12;i<p.w;i+=42)x.fillRect(p.x+i,p.y+12,18,5);x.fillStyle=p.move?'#00e5ff':'#b6ff00';x.shadowColor=x.fillStyle;x.shadowBlur=8;x.fillRect(p.x,p.y,p.w,7);x.shadowBlur=0;if(p.move){x.fillStyle='#fff';x.font='bold 11px Arial';x.textAlign='center';x.fillText('MOVING',p.x+p.w/2,p.y+18)}x.globalAlpha=1}
+ for(const l of lasers){const active=Math.sin(time*2.2+l.offset)>-.15;x.fillStyle='#111';x.fillRect(l.x-10,l.y1-14,20,14);if(active){x.strokeStyle='#ff1744';x.lineWidth=5;x.shadowColor='#ff1744';x.shadowBlur=16;x.beginPath();x.moveTo(l.x,l.y1);x.lineTo(l.x,l.y2);x.stroke();x.shadowBlur=0}else{x.strokeStyle='#ff174466';x.lineWidth=2;x.setLineDash([5,7]);x.beginPath();x.moveTo(l.x,l.y1);x.lineTo(l.x,l.y2);x.stroke();x.setLineDash([])}}
+ if(playing){x.strokeStyle='#ff3b7a';x.lineWidth=2;x.setLineDash([6,6]);x.beginPath();x.arc(brain.predictedX+18,player.y+25,30,0,7);x.stroke();x.setLineDash([]);x.fillStyle='#ff8fb3';x.font='bold 11px Arial';x.textAlign='center';x.fillText('AI PREDICTION: '+brain.predictedAction.toUpperCase(),brain.predictedX+18,player.y-14)}
+ for(const s of shards)if(!s.taken){x.save();x.translate(s.x,s.y+Math.sin(s.spin)*4);x.rotate(Math.sin(s.spin)*.35);x.fillStyle='#ffd51f';x.shadowColor='#ffd51f';x.shadowBlur=16;x.beginPath();x.moveTo(0,-17);x.lineTo(12,0);x.lineTo(0,17);x.lineTo(-12,0);x.fill();x.restore()}
+ if(fakeShard&&!fakeShard.taken){x.save();x.translate(fakeShard.x,fakeShard.y+Math.sin(time*5)*5);x.fillStyle='#ff4dff';x.shadowColor='#ff4dff';x.shadowBlur=18;x.beginPath();x.moveTo(0,-17);x.lineTo(12,0);x.lineTo(0,17);x.lineTo(-12,0);x.fill();x.shadowBlur=0;x.fillStyle='#fff';x.font='bold 15px Arial';x.textAlign='center';x.fillText('?',0,5);x.restore()}
+ if(fakePortal){x.save();x.translate(fakePortal.x+8,fakePortal.y+38);x.strokeStyle='#ff4dff';x.lineWidth=6;x.shadowColor='#ff4dff';x.shadowBlur=20;x.beginPath();x.ellipse(0,0,24,38,0,0,7);x.stroke();x.fillStyle='#fff';x.font='bold 18px Arial';x.textAlign='center';x.fillText('?',0,6);x.restore()}
+ for(const d of decoyShards)if(!d.taken){x.save();x.translate(d.x,d.y);x.fillStyle='#ff4dff';x.shadowColor='#ff4dff';x.shadowBlur=14;x.beginPath();x.moveTo(0,-16);x.lineTo(11,0);x.lineTo(0,16);x.lineTo(-11,0);x.fill();x.restore()}
+ if(hasFx('lavafloor')){x.fillStyle='#ea580c';x.fillRect(0,492,960,48);x.fillStyle='#fde68a';for(let i=0;i<24;i++){x.beginPath();x.arc(i*42+((time*35)%42),505+Math.sin(time*6+i)*5,9,0,7);x.fill()}}
+ if(hasFx('toxicpuddles')){[150,430,720].forEach(px=>{x.fillStyle='#65a30d';x.beginPath();x.ellipse(px,496,58,10,0,0,7);x.fill();x.fillStyle='#d9f99d';x.font='bold 12px Arial';x.textAlign='center';x.fillText('TOXIC',px,500)})}
+ if(hasFx('lasergrid')){[240,480,720].forEach(lx=>{x.strokeStyle='#ff1744';x.lineWidth=5;x.shadowColor='#ff1744';x.shadowBlur=16;x.beginPath();x.moveTo(lx,300);x.lineTo(lx,500);x.stroke();x.shadowBlur=0})}
+ if(hasFx('spikewalls')){x.fillStyle='#e5e7eb';for(let yy=90;yy<500;yy+=34){x.beginPath();x.moveTo(0,yy);x.lineTo(48,yy+17);x.lineTo(0,yy+34);x.fill();x.beginPath();x.moveTo(960,yy);x.lineTo(912,yy+17);x.lineTo(960,yy+34);x.fill()}}
+ if(hasFx('safecircle')){x.strokeStyle='#b6ff00';x.lineWidth=5;x.setLineDash([12,9]);x.beginPath();x.arc(480,320,285,0,7);x.stroke();x.setLineDash([])}
+ if(!keyItem.taken&&!hasFx('invisiblekey')){x.font='30px Arial';x.textAlign='center';x.shadowColor='#ffd51f';x.shadowBlur=18;x.fillText('🔑',keyItem.x,keyItem.y+10);x.shadowBlur=0}
+ if(power&&!power.taken){x.fillStyle=power.type==='shield'?'#00e5ff':'#ff4dff';x.shadowColor=x.fillStyle;x.shadowBlur=18;x.beginPath();x.arc(power.x,power.y,15,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#07102e';x.font='bold 16px Arial';x.textAlign='center';x.fillText(power.type==='shield'?'S':'♥',power.x,power.y+6)}
+ x.save();x.translate(goal.x+8,goal.y+38);x.strokeStyle=keyItem.taken?'#b6ff00':'#777';x.lineWidth=6;x.shadowColor=x.strokeStyle;x.shadowBlur=20;x.beginPath();x.ellipse(0,0,24,38,0,0,7);x.stroke();x.strokeStyle='#00e5ff';x.beginPath();x.ellipse(0,0,13,27,0,0,7);x.stroke();x.restore();
+ if(!keyItem.taken){x.font='22px Arial';x.textAlign='center';x.fillText('🔒',goal.x+8,goal.y+45)}
+ for(const e of enemies)if(e.hp>0)drawVillain(e);
+ for(const pr of projectiles){x.fillStyle='#84cc16';x.shadowColor='#a3e635';x.shadowBlur=18;x.beginPath();x.arc(pr.x,pr.y,pr.r,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#ecfccb';x.beginPath();x.arc(pr.x-4,pr.y-4,4,0,7);x.fill()}
+ if(echo)drawAstronaut(echo.x,echo.y,true);
+ if(mirrorTimer>0){x.save();x.globalAlpha=.55;drawAstronaut(960-player.x-36,player.y,true);x.restore();
+  x.fillStyle='#fff';x.font='bold 12px Arial';x.textAlign='center';x.fillText('MIRROR CLONE',960-player.x-18,player.y-10)}
+ if(flyTimer>0){x.fillStyle='#fff';x.strokeStyle='#93c5fd';x.lineWidth=2;
+  const flap=Math.sin(time*18)*10;
+  x.beginPath();x.ellipse(player.x-8,player.y+24-flap,22,9,-.6,0,7);x.ellipse(player.x+44,player.y+24-flap,22,9,.6,0,7);x.fill();x.stroke()}
+ x.save();if(invisibleTimer>0)x.globalAlpha=.12;x.translate(player.x+18,player.y+50);x.scale(sizeScale,sizeScale);x.translate(-(player.x+18),-(player.y+50));drawAstronaut(player.x,player.y,false);x.restore();
+ if(windTimer>0){x.fillStyle='#ffffffcc';x.font='bold 34px Arial';x.textAlign='center';
+  for(let i=0;i<5;i++)x.fillText(windDir>0?'➜':'⬅',((time*260+i*210)%1050)-45,170+i*58)}
+ for(const a of anvils){x.fillStyle='#0008';x.beginPath();x.ellipse(a.x,492,34,8,0,0,7);x.fill();
+  x.fillStyle='#374151';x.strokeStyle='#111';x.lineWidth=3;x.beginPath();x.moveTo(a.x-30,a.y);x.lineTo(a.x+30,a.y);x.lineTo(a.x+16,a.y+14);x.lineTo(a.x+10,a.y+28);x.lineTo(a.x-10,a.y+28);x.lineTo(a.x-16,a.y+14);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#fff';x.font='bold 12px Arial';x.textAlign='center';x.fillText('TROLL',a.x,a.y+11)}
+ for(const p of particles){x.globalAlpha=Math.max(0,p.life*1.7);x.fillStyle=p.col;x.fillRect(p.x,p.y,5,5)}x.globalAlpha=1;
+ x.fillStyle='#07031fcc';x.fillRect(0,0,960,80);x.fillStyle='#fff';x.textAlign='left';x.font='bold 20px Arial';
+ x.fillText(`Score ${score}   ${'♥'.repeat(Math.max(0,lives))}   Level ${level}/50   Combo ×${combo}   ${Math.floor(time)}s`,20,30);
+ x.font='15px Arial';x.fillText(`${playerDisplayName()} · ${CHARACTERS[selectedCharacter].name} · Power ${powerCooldown<=0?'READY (Q)':Math.ceil(powerCooldown)+'s'} · Shards ${shards.filter(s=>s.taken).length}/${shards.length} · Key ${keyItem.taken?'✓':'🔑'} · Echo ${echoCooldown<=0?'READY (E)':Math.ceil(echoCooldown)+'s'} · 🏆 ${achievements.size}`,20,57);
+ x.fillStyle='#24104f';x.fillRect(650,14,285,18);x.fillStyle='#ff3b7a';x.fillRect(650,14,285*brain.confidence/100,18);x.strokeStyle='#fff';x.strokeRect(650,14,285,18);
+ x.fillStyle='#fff';x.font='bold 13px Arial';x.fillText(`E.C.H.O. LEARNING ${brain.confidence}%`,650,50);x.font='12px Arial';
+ x.fillText(`Pattern: ${brain.right>brain.left?'right-moving':brain.left>brain.right?'left-moving':'unpredictable'} · next: ${brain.predictedAction} · fooled ${brain.fooled}×`,650,68);
+ if(messageTimer>0){x.fillStyle='#000b';x.fillRect(180,88,600,38);x.fillStyle='#eaffb0';x.font='bold 16px Arial';x.textAlign='center';x.fillText(message,480,113)}
+ x.restore();
+ if(hasFx('invertcolors')){x.save();x.globalCompositeOperation='difference';x.fillStyle='#fff';x.fillRect(0,0,960,540);x.restore()}
+ if(hasFx('darkness')&&player){const g=x.createRadialGradient(player.x+18,player.y+25,45,player.x+18,player.y+25,230);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.94)');x.fillStyle=g;x.fillRect(0,0,960,540)}
+ if(trollOverlayTimer>0)overlay(trollOverlay,trollOverlay===loseMock?(lives>0?'You lost a life — respawning…':'Game over — press R to retry'):'E.C.H.O. trolled you — the game continues in 2 seconds');
+ else if(paused&&playing)overlay('Paused','Press P to continue');
+ else if(!playing&&won)overlay('YOU OUTSMARTED E.C.H.O. PRIME!',`Final score ${score} · Time ${Math.floor(time)}s · Achievements ${achievements.size} · Press R to play again`);
+ else if(!playing)overlay(started?'E.C.H.O. WINS THIS TIME':'NEON ECHO ADVANCED',started?(loseMock||mockMessage())+` · Final score ${score} · Press R to retry`:'Choose difficulty, press Play — then change your pattern before the AI learns it');
+}
+function overlay(t,s){x.fillStyle='#050218d9';x.fillRect(0,0,960,540);x.fillStyle='#fff';x.textAlign='center';x.font='bold 40px Arial';x.fillText(t,480,252);x.font='19px Arial';x.fillStyle='#d8d2ff';x.fillText(s,480,295)}
+let panelTick=0;
+function updateAiPanel(){
+ const obj=document.getElementById('objective');
+ if(obj&&shards){const got=shards.filter(s=>s.taken).length;const bossAlive=enemies.some(e=>e.boss&&e.hp>0);
+  obj.textContent='🎯 '+playerDisplayName()+' · '+CHARACTERS[selectedCharacter].name+' · '+LEVELS[level-1].name+' · '+BG_THEMES[level-1][0]+' · Twist: '+levelTwist+' — Memory Shards '+got+'/'+shards.length+(keyItem.taken?' · Portal key ✓':' · Find the golden key 🔑')+(bossAlive?' · Defeat the villain boss':'')+(got===shards.length&&keyItem.taken&&!bossAlive?' · Portal open — escape!':'');}
+ const el=document.getElementById('aiPanel');if(!el)return;
+ const pattern=brain.right>brain.left?'right-moving':brain.left>brain.right?'left-moving':'unpredictable';
+ const resistance=Math.min(68,Math.round(brain.fooled*13*difficulty));
+ el.textContent='😂 Next troll twist in about '+Math.max(0,Math.ceil(trollTimer))+'s · 🧠 E.C.H.O. AI PANEL — Learning: '+brain.confidence+'% · Pattern: '+pattern+' · Predicted next action: '+brain.predictedAction.toUpperCase()+' · Jumps: '+brain.jumps+' · Dashes: '+brain.dashes+' · Echo decoys used: '+brain.fooled+' · Decoy resistance: '+resistance+'% · Achievements: '+achievements.size;
+}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();if(++panelTick%20===0)updateAiPanel();requestAnimationFrame(loop)}
+try{selectCharacter(parseInt(localStorage.getItem('neonEchoCharacter')||'0',10)||0)}catch(e){}
+level=1;makeLevel();renderBoard();requestAnimationFrame(loop);
+</script></body></html>
